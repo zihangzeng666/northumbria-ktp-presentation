@@ -392,7 +392,7 @@ function mountCompare(el) {
     setPos((clientX - r.left) / r.width);
   };
   let dragging = false;
-  el.addEventListener('pointerdown', (e) => { dragging = true; el.setPointerCapture(e.pointerId); onMove(e.clientX); });
+  el.addEventListener('pointerdown', (e) => { dragging = true; try { el.setPointerCapture(e.pointerId); } catch (_) {} onMove(e.clientX); });
   el.addEventListener('pointermove', (e) => { if (dragging) onMove(e.clientX); });
   el.addEventListener('pointerup', () => dragging = false);
   el.addEventListener('pointercancel', () => dragging = false);
