@@ -1809,6 +1809,9 @@
     slideSpring.target = current;
     if (instant) { slideSpring.x = current; slideSpring.v = 0; renderFluidFrame(); }
     else wakeMotion();
+
+    // KTP_CAST_SYNC_V1 — silent slide cast to ntfy for iPhone teleprompter (no script on shared view)
+    try { if (window.__ktpCast && typeof window.__ktpCast === 'function') window.__ktpCast(current); } catch (e) {}
   }
 
   function nextSlide() { if (current < total) showSlide(current + 1); }
@@ -2302,5 +2305,90 @@
   syncHash();
 })();
 </script>
+
+<script>
+/* KTP_CAST_SYNC_V1 */
+(function () {
+  var DEFAULT_ROOM = 'northumbria-ktp-jz';
+  var params = new URLSearchParams(location.search);
+  var room = (params.get('room') || localStorage.getItem('ktp_cast_room') || DEFAULT_ROOM).toLowerCase().replace(/[^a-z0-9_-]/g, '').slice(0, 64) || DEFAULT_ROOM;
+  var casting = params.get('cast') === '1' || params.get('cast') === 'true' || sessionStorage.getItem('ktp_casting') === '1';
+  var lastSent = 0;
+  var toastTimer = null;
+
+  function ensureToast() {
+    var el = document.getElementById('ktpCastToast');
+    if (el) return el;
+    el = document.createElement('div');
+    el.id = 'ktpCastToast';
+    el.setAttribute('aria-live', 'polite');
+    el.style.cssText = 'position:fixed;right:14px;bottom:18px;z-index:99999;max-width:min(280px,70vw);padding:8px 12px;border-radius:12px;background:rgba(20,20,24,0.92);color:#f4f4f5;font:600 12px/1.35 -apple-system,BlinkMacSystemFont,Segoe UI,sans-serif;opacity:0;transform:translateY(8px);transition:opacity .2s,transform .2s;pointer-events:none;box-shadow:0 8px 24px rgba(0,0,0,.28)';
+    document.body.appendChild(el);
+    return el;
+  }
+  function flash(msg) {
+    var el = ensureToast();
+    el.textContent = msg;
+    el.style.opacity = '1';
+    el.style.transform = 'translateY(0)';
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () {
+      el.style.opacity = '0';
+      el.style.transform = 'translateY(8px)';
+    }, 1600);
+  }
+  function readSlide() {
+    var m = (location.hash || '').replace(/^#/, '').match(/^(\d+)$/);
+    if (m) return parseInt(m[1], 10);
+    var t = (document.getElementById('slideCounter') || {}).textContent || '';
+    var m2 = t.match(/(\d+)/);
+    return m2 ? parseInt(m2[1], 10) : 1;
+  }
+  function setCasting(on, announce) {
+    casting = !!on;
+    try { sessionStorage.setItem('ktp_casting', casting ? '1' : '0'); } catch (e) {}
+    try { localStorage.setItem('ktp_cast_room', room); } catch (e) {}
+    if (announce) flash(casting ? ('Casting to ' + room) : 'Casting off');
+  }
+  var castTimer = null;
+  var pendingSlide = null;
+  window.__ktpCast = function (slide) {
+    if (!casting) return;
+    pendingSlide = slide;
+    if (castTimer) return;
+    castTimer = setTimeout(function () {
+      castTimer = null;
+      var s = pendingSlide;
+      pendingSlide = null;
+      if (s == null) return;
+      lastSent = Date.now();
+      var body = JSON.stringify({ type: 'slide', slide: s, t: lastSent, room: room });
+      try {
+        fetch('https://ntfy.sh/' + encodeURIComponent(room), {
+          method: 'POST',
+          headers: { 'Title': 'slide', 'Content-Type': 'text/plain' },
+          body: body
+        }).catch(function () {});
+      } catch (e) {}
+    }, 140);
+  };
+  // C toggles casting (T is already the deck timer)
+  document.addEventListener('keydown', function (e) {
+    if (!(e.key === 'C' || e.key === 'c')) return;
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    var tag = (e.target && e.target.tagName || '').toLowerCase();
+    if (tag === 'input' || tag === 'textarea' || (e.target && e.target.isContentEditable)) return;
+    e.preventDefault();
+    setCasting(!casting, true);
+    if (casting) window.__ktpCast(readSlide());
+  });
+  if (casting) {
+    try { sessionStorage.setItem('ktp_casting', '1'); localStorage.setItem('ktp_cast_room', room); } catch (e) {}
+    setTimeout(function () { flash('Casting to ' + room); }, 400);
+    setTimeout(function () { window.__ktpCast(readSlide()); }, 700);
+  }
+})();
+</script>
+
 </body>
 </html>

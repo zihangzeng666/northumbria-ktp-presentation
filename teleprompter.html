@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="theme-color" content="#0B0B0F" />
+<meta name="format-detection" content="telephone=no" />
+<title>Teleprompter · KTP</title>
+<style>
+  :root {
+    color-scheme: dark;
+    --bg: #0B0B0F;
+    --panel: #16161C;
+    --text: #F4F4F5;
+    --muted: #A1A1AA;
+    --accent: #7DD3FC;
+    --ok: #4ADE80;
+    --warn: #FBBF24;
+    --danger: #F87171;
+    --line: rgba(255,255,255,0.08);
+    --safe-t: env(safe-area-inset-top, 0px);
+    --safe-b: env(safe-area-inset-bottom, 0px);
+    --safe-l: env(safe-area-inset-left, 0px);
+    --safe-r: env(safe-area-inset-right, 0px);
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; padding: 0; height: 100%;
+    background: var(--bg); color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", sans-serif;
+    overflow: hidden;
+  }
+  body {
+    display: flex; flex-direction: column;
+    padding-top: var(--safe-t);
+    padding-left: var(--safe-l);
+    padding-right: var(--safe-r);
+  }
+  .top {
+    flex: 0 0 auto;
+    padding: 10px 14px 8px;
+    border-bottom: 1px solid var(--line);
+    background: rgba(11,11,15,0.92);
+    backdrop-filter: blur(10px);
+  }
+  .row { display: flex; align-items: center; gap: 8px; justify-content: space-between; }
+  .slide-meta { min-width: 0; }
+  .slide-num {
+    font-variant-numeric: tabular-nums;
+    font-size: 12px; letter-spacing: 0.04em;
+    color: var(--accent); font-weight: 600;
+  }
+  .slide-title {
+    font-size: 17px; font-weight: 650; line-height: 1.2;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .timer-wrap { text-align: right; flex: 0 0 auto; }
+  .timer {
+    font-variant-numeric: tabular-nums;
+    font-size: 22px; font-weight: 700; letter-spacing: -0.02em;
+  }
+  .timer.warn { color: var(--warn); }
+  .timer.over { color: var(--danger); }
+  .timer-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+  .sync-row {
+    margin-top: 8px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap;
+  }
+  .pill {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-size: 11px; color: var(--muted);
+    background: var(--panel); border: 1px solid var(--line);
+    border-radius: 999px; padding: 4px 10px;
+  }
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: #52525B; }
+  .dot.on { background: var(--ok); box-shadow: 0 0 0 3px rgba(74,222,128,0.15); }
+  .dot.err { background: var(--danger); }
+  .room-input {
+    flex: 1 1 120px; min-width: 0;
+    background: var(--panel); border: 1px solid var(--line);
+    color: var(--text); border-radius: 10px;
+    padding: 8px 10px; font-size: 14px;
+  }
+  .btn-sm {
+    border: 1px solid var(--line); background: var(--panel);
+    color: var(--text); border-radius: 10px;
+    padding: 8px 10px; font-size: 13px; font-weight: 600;
+  }
+  .script-wrap {
+    flex: 1 1 auto; min-height: 0; overflow: auto;
+    -webkit-overflow-scrolling: touch;
+    padding: 14px 16px 12px;
+  }
+  .script {
+    font-size: clamp(18px, 4.8vw, 22px);
+    line-height: 1.45;
+    font-weight: 500;
+    letter-spacing: -0.01em;
+  }
+  .script p {
+    margin: 0 0 1.05em;
+  }
+  .script p:last-child { margin-bottom: 0.2em; }
+  .next-box {
+    flex: 0 0 auto;
+    margin: 0 14px;
+    padding: 10px 12px;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    background: #121218;
+  }
+  .next-label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
+  .next-title { font-size: 14px; font-weight: 600; margin-top: 2px; }
+  .next-preview {
+    margin-top: 4px; font-size: 12px; color: var(--muted);
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+  }
+  .controls {
+    flex: 0 0 auto;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    padding: 12px 14px calc(12px + var(--safe-b));
+    border-top: 1px solid var(--line);
+    background: rgba(11,11,15,0.96);
+  }
+  .navbtn {
+    appearance: none; border: 0;
+    border-radius: 16px;
+    min-height: 52px;
+    font-size: 17px; font-weight: 700;
+    color: #0B0B0F; background: #F4F4F5;
+  }
+  .navbtn:active { transform: scale(0.98); }
+  .navbtn:disabled { opacity: 0.35; }
+  .hint {
+    padding: 0 16px 8px; font-size: 11px; color: var(--muted); line-height: 1.35;
+  }
+  .setup {
+    position: fixed; inset: 0; z-index: 30;
+    background: rgba(0,0,0,0.72);
+    display: none; align-items: flex-end; justify-content: center;
+    padding: 16px; padding-bottom: calc(16px + var(--safe-b));
+  }
+  .setup.open { display: flex; }
+  .sheet {
+    width: min(440px, 100%);
+    background: #15151B; border: 1px solid var(--line);
+    border-radius: 18px; padding: 16px;
+  }
+  .sheet h2 { margin: 0 0 8px; font-size: 18px; }
+  .sheet p { margin: 0 0 10px; color: var(--muted); font-size: 13px; line-height: 1.4; }
+  .sheet code { color: var(--accent); font-size: 12px; word-break: break-all; }
+  @media (orientation: landscape) {
+    .script { font-size: clamp(16px, 3.2vw, 20px); line-height: 1.4; }
+    .navbtn { min-height: 44px; }
+    .next-preview { -webkit-line-clamp: 1; }
+  }
+</style>
+</head>
+<body>
+  <header class="top">
+    <div class="row">
+      <div class="slide-meta">
+        <div class="slide-num" id="slideNum">01 / 08</div>
+        <div class="slide-title" id="slideTitle">Cover</div>
+      </div>
+      <div class="timer-wrap">
+        <div class="timer" id="timer">0:00</div>
+        <div class="timer-sub">of 8:00 · tap to pause</div>
+      </div>
+    </div>
+    <div class="sync-row">
+      <span class="pill"><span class="dot" id="syncDot"></span><span id="syncLabel">Connecting…</span></span>
+      <input class="room-input" id="roomInput" spellcheck="false" autocomplete="off" aria-label="Room code" />
+      <button class="btn-sm" id="btnRoom" type="button">Join</button>
+      <button class="btn-sm" id="btnHelp" type="button">How</button>
+    </div>
+  </header>
+
+  <main class="script-wrap" id="scriptWrap">
+    <div class="script" id="script"></div>
+  </main>
+
+  <section class="next-box" aria-label="Next slide preview">
+    <div class="next-label">Next</div>
+    <div class="next-title" id="nextTitle">Background</div>
+    <div class="next-preview" id="nextPreview"></div>
+  </section>
+
+  <p class="hint" id="wakeHint">Wake Lock: checking…</p>
+
+  <div class="controls">
+    <button class="navbtn" id="btnPrev" type="button">← Prev</button>
+    <button class="navbtn" id="btnNext" type="button">Next →</button>
+  </div>
+
+  <div class="setup" id="setup">
+    <div class="sheet">
+      <h2>Pair with the deck</h2>
+      <p>1. On the presentation computer open:<br><code id="castUrl"></code></p>
+      <p>Or open the normal deck and press <strong>C</strong> once. A short toast shows the room; the shared slides stay clean.</p>
+      <p>2. Keep this iPhone page open. When you advance on the computer, this script follows.</p>
+      <p>3. If sync drops, use Prev / Next here. Default room: <code id="roomCodeHelp"></code></p>
+      <p style="margin-bottom:14px">Wake Lock keeps the screen on when Safari supports it; iOS may still dim if the page is backgrounded.</p>
+      <button class="navbtn" id="btnCloseHelp" type="button" style="width:100%">Got it</button>
+    </div>
+  </div>
+
+<script>
+const DATA = {"roomDefault":"northumbria-ktp-jz","totalSec":480,"slides":[{"n":1,"title":"Cover","targetSec":20,"nextTitle":"Background","lines":["Good afternoon — thank you for having me. I'm Zihang Zeng.","I'll give a short bit of background, then spend most of the eight minutes on my British Cycling wind-tunnel project, and finish on how that work lines up with this KTP with CrowdHouse Energy and Northumbria."]},{"n":2,"title":"Background","targetSec":40,"nextTitle":"Design & manufacture","lines":["I did a First Class BEng at Manchester. My dissertation scored 80%, and it was with British Cycling — that's the project I'll lean on today, because I designed the models, ran the tunnel tests, and compared them with CFD myself.","Then I went to Imperial for an MSc in computational aeronautics, Merit. There I worked with Anaglyph on a camera AR tool for carbon layup, and I also did Formula Student and IMechE team work.","What I keep coming back to is designing something you can build, testing it, and being clear about where the simulation matches the measurement."]},{"n":3,"title":"Design & manufacture","targetSec":100,"nextTitle":"Wind-tunnel campaign","lines":["For British Cycling I built two 400 millimetre seat-tube models — a baseline and a double-slot passive-blowing version — so we could measure surface pressure in the Manchester tunnel.","I printed them in PLA on FDM, and I kept the key dimensions within about ±0.1 millimetres of the CFD geometry. Each model has 24 pressure taps, fed through roughly 2 millimetre channels that snake around the slots.","The early prints blocked those channels. I kept changing the CAD and the print settings until they ran clear, then flushed every channel with water, then air, before we put anything in the tunnel. Acrylic end plates went on to cut tip effects.","You can drag the slider here to compare baseline and double-slot. The internal-channels tab shows the channel CAD next to the printed parts.","One credit I want to keep clear: the original CFD geometry guidance came from a previous student, Cui, in 2024. My job was the experimental hardware — design, print, instrument, and get it into the tunnel."]},{"n":4,"title":"Wind-tunnel campaign","targetSec":30,"nextTitle":"Validate","lines":["These photos are from the Manchester tunnel.","If you open the tubing shot, you can see the pressure tubes leaving from the base of the model. They take the internal channels out to the scanner, so nothing sat on the outside surface to disturb the flow.","I designed and ran this campaign myself — 5 to 20 metres per second, 0 to 25 degrees angle of attack, with daily calibration."]},{"n":5,"title":"Validate","targetSec":120,"nextTitle":"Anaglyph","lines":["Here's what the tunnel showed.","Passive blowing cut drag by about 32% at 10 degrees versus baseline, and about 47% at 15 degrees. At low angles — 0 to 5 degrees — drag went the other way: roughly 26 to 29% higher than baseline. The benefit depends on the angle the bike sees on the road.","On the CFD side, Cui's 2024 baseline Cd lined up with experiment at R² 0.915. After I graduated I rebuilt the same cases in ANSYS Fluent so I could sit the dissertation plots next to a fresh run. At 15 degrees, the upper-surface pressure is where steady RANS and the experiment disagree most. The old plots use tap position in millimetres; the new ones use x over c — that's why they're side by side rather than overlaid.","I designed and built the hardware, ran the campaign, correlated it, and then went back and rebuilt the CFD so I could see that disagreement for myself."]},{"n":6,"title":"Anaglyph","targetSec":65,"nextTitle":"KTP fit","lines":["Anaglyph is where I worked most directly with a company.","Hand layup on dark carbon moulds is easy to get wrong, and laser projectors are expensive. I met regularly with Anaglyph's engineers and my Imperial supervisors, and we agreed what would actually fit their workshop PCs and their existing PlyMatch codebase: a camera-only AR overlay of the CAD ply outlines on the mould.","I wasn't a computer-vision engineer when I started. For this role I taught myself camera calibration, AprilTag pose, and OpenCV. I started with a Python prototype to prove the idea, then ported it to C++17 so it could run live — about 23 frames per second, around 17 milliseconds — on an ordinary PC, which is what they needed on the shop floor.","I handed work into their MFC architecture regularly, so we weren't throwing a student project over the wall. When we disagreed on GPU memory — I wanted to downscale the image; they needed a live-video overlay — we combined both.","For validation I lined up an independent CMM check. One comparison, on one mould: 1.98 millimetres mean discrepancy across the marker corners. The prototype is delivered; Anaglyph is integrating it into PlyMatch now.","Very briefly on the other cards: Formula Student front wing only, about 20% higher L/D as a STAR-CCM+ prediction; IMechE UAS, zero release failures across twenty-plus tests; pipe-climbing robot, fourth in the UK."]},{"n":7,"title":"KTP fit","targetSec":80,"nextTitle":"Close","lines":["This KTP Associate role is twenty-four months between Northumbria and CrowdHouse Energy on solar PV mounts — rooftop, ground-mount, carport.","In the first weeks I'd want to agree commercial targets early: wind and structural performance against material cost and install speed, so we're not optimising the wrong thing.","I've already run a full wind-tunnel campaign myself, and I delivered the Anaglyph prototype across six milestones. When the university side and the company disagreed on GPU memory at Anaglyph, we combined both approaches — the same kind of bridging this role asks for between Northumbria and CrowdHouse.","I'd keep methods, uncertainty and limits clear for CrowdHouse, clients, Northumbria and the KTP LMC.","Still to learn on my side: solar-PV mounting design, structural analysis software, and testing to standards. I'd build those with Northumbria's supervision and the KTP development budget."]},{"n":8,"title":"Close","targetSec":20,"nextTitle":"—","lines":["I like designing hardware that can actually be built, using simulation to decide what's worth building, and then checking it against measurement.","I'd be glad to do that on CrowdHouse Energy's solar mounting systems.","Thank you — I'm happy to take your questions."]}]};
+const DEFAULT_ROOM = DATA.roomDefault || "northumbria-ktp-jz";
+const TOTAL = DATA.totalSec || 480;
+const slides = DATA.slides;
+
+let current = 1;
+let manualOverrideUntil = 0;
+let es = null;
+let room = DEFAULT_ROOM;
+let elapsed = 0;
+let timerOn = true;
+let wakeLock = null;
+let lastMsgId = "";
+
+const $ = (id) => document.getElementById(id);
+const slideNum = $("slideNum");
+const slideTitle = $("slideTitle");
+const scriptEl = $("script");
+const scriptWrap = $("scriptWrap");
+const nextTitle = $("nextTitle");
+const nextPreview = $("nextPreview");
+const btnPrev = $("btnPrev");
+const btnNext = $("btnNext");
+const timerEl = $("timer");
+const syncDot = $("syncDot");
+const syncLabel = $("syncLabel");
+const roomInput = $("roomInput");
+const wakeHint = $("wakeHint");
+
+function pad(n){ return String(n).padStart(2,"0"); }
+function fmt(sec){
+  sec = Math.max(0, Math.floor(sec));
+  return Math.floor(sec/60) + ":" + pad(sec%60);
+}
+
+function render(n, fromSync){
+  current = Math.max(1, Math.min(slides.length, n));
+  const s = slides[current-1];
+  const next = slides[current] || null;
+  slideNum.textContent = pad(current) + " / " + pad(slides.length);
+  slideTitle.textContent = s.title;
+  scriptEl.innerHTML = s.lines.map(l => "<p>" + escapeHtml(l) + "</p>").join("");
+  scriptWrap.scrollTop = 0;
+  nextTitle.textContent = next ? next.title : "End";
+  nextPreview.textContent = next ? (next.lines[0] || "") : "Questions";
+  btnPrev.disabled = current === 1;
+  btnNext.disabled = current === slides.length;
+  try { history.replaceState(null, "", "#" + current); } catch(e){}
+  if (!fromSync) manualOverrideUntil = Date.now() + 1500;
+}
+
+function escapeHtml(t){
+  return String(t).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+}
+
+function setSync(state, label){
+  syncDot.className = "dot" + (state === "on" ? " on" : state === "err" ? " err" : "");
+  syncLabel.textContent = label;
+}
+
+function topicUrl(r){
+  return "https://ntfy.sh/" + encodeURIComponent(r);
+}
+
+function connect(){
+  if (es) { try { es.close(); } catch(e){} es = null; }
+  room = (roomInput.value || DEFAULT_ROOM).trim().toLowerCase().replace(/[^a-z0-9_-]/g, "").slice(0, 64) || DEFAULT_ROOM;
+  roomInput.value = room;
+  try { localStorage.setItem("ktp_prompt_room", room); } catch(e){}
+  setSync("", "Connecting…");
+  try {
+    es = new EventSource(topicUrl(room) + "/sse");
+    es.onopen = function(){ setSync("on", "Synced · " + room); };
+    es.onerror = function(){ setSync("err", "Reconnecting…"); };
+    es.onmessage = function(ev){
+      try {
+        const raw = JSON.parse(ev.data);
+        if (raw.event && raw.event !== "message") return;
+        if (raw.id && raw.id === lastMsgId) return;
+        lastMsgId = raw.id || "";
+        let payload = raw.message;
+        if (typeof payload === "string") {
+          try { payload = JSON.parse(payload); } catch(e){}
+        }
+        if (!payload || typeof payload !== "object") return;
+        if (payload.type && payload.type !== "slide") return;
+        const n = parseInt(payload.slide, 10);
+        if (!n || n < 1 || n > slides.length) return;
+        if (Date.now() < manualOverrideUntil) return;
+        if (n !== current) render(n, true);
+      } catch (e) {}
+    };
+  } catch (e) {
+    setSync("err", "Sync unavailable");
+  }
+}
+
+function tick(){
+  if (timerOn) elapsed += 1;
+  timerEl.textContent = fmt(elapsed);
+  timerEl.className = "timer" + (elapsed > TOTAL ? " over" : elapsed > TOTAL - 60 ? " warn" : "");
+}
+
+async function requestWake(){
+  if (!("wakeLock" in navigator)) {
+    wakeHint.textContent = "Wake Lock not supported here — keep iPhone plugged in / Auto-Lock off if needed.";
+    return;
+  }
+  try {
+    wakeLock = await navigator.wakeLock.request("screen");
+    wakeHint.textContent = "Wake Lock on — screen should stay awake while this tab is visible.";
+    wakeLock.addEventListener("release", function(){
+      wakeHint.textContent = "Wake Lock released — tap the timer area to re-request.";
+    });
+  } catch (e) {
+    wakeHint.textContent = "Wake Lock blocked by Safari — use Low Power Mode off / keep tab visible.";
+  }
+}
+
+btnPrev.addEventListener("click", function(){ if (current > 1) render(current - 1, false); });
+btnNext.addEventListener("click", function(){ if (current < slides.length) render(current + 1, false); });
+$("btnRoom").addEventListener("click", connect);
+$("btnHelp").addEventListener("click", function(){ $("setup").classList.add("open"); });
+$("btnCloseHelp").addEventListener("click", function(){ $("setup").classList.remove("open"); });
+$("setup").addEventListener("click", function(e){ if (e.target === $("setup")) $("setup").classList.remove("open"); });
+timerEl.addEventListener("click", async function(){
+  timerOn = !timerOn;
+  if (!wakeLock) await requestWake();
+});
+document.addEventListener("visibilitychange", async function(){
+  if (document.visibilityState === "visible") await requestWake();
+});
+
+// boot
+(function init(){
+  let saved = "";
+  try { saved = localStorage.getItem("ktp_prompt_room") || ""; } catch(e){}
+  const params = new URLSearchParams(location.search);
+  room = (params.get("room") || saved || DEFAULT_ROOM).toLowerCase();
+  roomInput.value = room;
+  $("roomCodeHelp").textContent = room;
+  $("castUrl").textContent = location.origin + location.pathname.replace(/teleprompter\.html.*/, "") + "?cast=1&room=" + encodeURIComponent(room);
+  const hash = location.hash.replace(/^#/, "");
+  const start = parseInt(hash, 10);
+  render((start >= 1 && start <= slides.length) ? start : 1, true);
+  connect();
+  setInterval(tick, 1000);
+  requestWake();
+  if (!localStorage.getItem("ktp_prompt_helped")) {
+    $("setup").classList.add("open");
+    try { localStorage.setItem("ktp_prompt_helped", "1"); } catch(e){}
+  }
+})();
+</script>
+</body>
+</html>
