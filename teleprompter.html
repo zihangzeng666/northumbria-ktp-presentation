@@ -19,7 +19,7 @@
     --ok: #4ADE80;
     --warn: #FBBF24;
     --danger: #F87171;
-    --line: rgba(255,255,255,0.08);
+    --line: rgba(255,255,255,0.10);
     --safe-t: env(safe-area-inset-top, 0px);
     --safe-b: env(safe-area-inset-bottom, 0px);
     --safe-l: env(safe-area-inset-left, 0px);
@@ -32,111 +32,103 @@
     font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", sans-serif;
     overflow: hidden;
   }
+  /* Grid rows: header, script (takes the rest), next strip, controls. Nothing is positioned over the script. */
   body {
-    display: flex; flex-direction: column;
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr) auto auto;
+    grid-template-columns: minmax(0, 1fr);
+    height: 100vh;
+    height: 100dvh;
     padding-top: var(--safe-t);
     padding-left: var(--safe-l);
     padding-right: var(--safe-r);
   }
+
   .top {
-    flex: 0 0 auto;
-    padding: 10px 14px 8px;
+    grid-row: 1;
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 8px 16px 7px;
     border-bottom: 1px solid var(--line);
-    background: rgba(11,11,15,0.92);
-    backdrop-filter: blur(10px);
+    min-width: 0;
   }
-  .row { display: flex; align-items: center; gap: 8px; justify-content: space-between; }
-  .slide-meta { min-width: 0; }
+  .slide-meta { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
   .slide-num {
     font-variant-numeric: tabular-nums;
-    font-size: 12px; letter-spacing: 0.04em;
-    color: var(--accent); font-weight: 600;
+    font-size: 13px; letter-spacing: 0.04em;
+    color: var(--accent); font-weight: 600; flex: 0 0 auto;
   }
   .slide-title {
-    font-size: 17px; font-weight: 650; line-height: 1.2;
+    font-size: 16px; font-weight: 650; line-height: 1.2;
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   }
-  .timer-wrap { text-align: right; flex: 0 0 auto; }
+  .top-right { display: flex; align-items: center; gap: 10px; flex: 0 0 auto; }
   .timer {
     font-variant-numeric: tabular-nums;
     font-size: 22px; font-weight: 700; letter-spacing: -0.02em;
+    background: none; border: 0; color: var(--text); padding: 4px 0; cursor: pointer;
   }
+  .timer .of { font-size: 12px; font-weight: 500; color: var(--muted); margin-left: 3px; }
   .timer.warn { color: var(--warn); }
   .timer.over { color: var(--danger); }
-  .timer-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
-  .sync-row {
-    margin-top: 8px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap;
+  .timer.paused { opacity: 0.55; }
+  .sync-btn {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 34px; height: 34px; border-radius: 50%;
+    border: 1px solid var(--line); background: var(--panel); padding: 0;
   }
-  .pill {
-    display: inline-flex; align-items: center; gap: 6px;
-    font-size: 11px; color: var(--muted);
-    background: var(--panel); border: 1px solid var(--line);
-    border-radius: 999px; padding: 4px 10px;
-  }
-  .dot { width: 7px; height: 7px; border-radius: 50%; background: #52525B; }
-  .dot.on { background: var(--ok); box-shadow: 0 0 0 3px rgba(74,222,128,0.15); }
+  .dot { width: 10px; height: 10px; border-radius: 50%; background: #52525B; }
+  .dot.on { background: var(--ok); box-shadow: 0 0 0 3px rgba(74,222,128,0.18); }
   .dot.err { background: var(--danger); }
-  .room-input {
-    flex: 1 1 120px; min-width: 0;
-    background: var(--panel); border: 1px solid var(--line);
-    color: var(--text); border-radius: 10px;
-    padding: 8px 10px; font-size: 14px;
-  }
-  .btn-sm {
-    border: 1px solid var(--line); background: var(--panel);
-    color: var(--text); border-radius: 10px;
-    padding: 8px 10px; font-size: 13px; font-weight: 600;
-  }
+
   .script-wrap {
-    flex: 1 1 auto; min-height: 0; overflow: auto;
+    grid-row: 2;
+    min-height: 0; min-width: 0;
+    overflow-y: auto; overflow-x: hidden;
     -webkit-overflow-scrolling: touch;
-    padding: 14px 16px 12px;
+    contain: paint;
+    padding: 14px 18px 18px;
+    position: relative;
   }
   .script {
-    font-size: clamp(18px, 4.8vw, 22px);
-    line-height: 1.45;
+    font-size: clamp(21px, 5.9vw, 25px);
+    line-height: 1.42;
     font-weight: 500;
     letter-spacing: -0.01em;
+    overflow-wrap: anywhere;
+    word-break: normal;
   }
-  .script p {
-    margin: 0 0 1.05em;
-  }
-  .script p:last-child { margin-bottom: 0.2em; }
-  .next-box {
-    flex: 0 0 auto;
-    margin: 0 14px;
-    padding: 10px 12px;
-    border: 1px solid var(--line);
-    border-radius: 14px;
-    background: #121218;
-  }
-  .next-label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
-  .next-title { font-size: 14px; font-weight: 600; margin-top: 2px; }
-  .next-preview {
-    margin-top: 4px; font-size: 12px; color: var(--muted);
-    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
-  }
-  .controls {
-    flex: 0 0 auto;
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 10px;
-    padding: 12px 14px calc(12px + var(--safe-b));
+  .script p { margin: 0 0 0.85em; }
+  .script p:last-child { margin-bottom: 0; }
+
+  .next-strip {
+    grid-row: 3;
+    display: flex; align-items: baseline; gap: 8px;
+    padding: 7px 16px;
     border-top: 1px solid var(--line);
-    background: rgba(11,11,15,0.96);
+    background: #101015;
+    font-size: 13px; line-height: 1.3;
+    min-width: 0;
+  }
+  .next-label { color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; font-size: 11px; flex: 0 0 auto; }
+  .next-title { font-weight: 650; flex: 0 0 auto; }
+  .next-preview { color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+
+  .controls {
+    grid-row: 4;
+    display: grid; grid-template-columns: 1fr 1fr; gap: 10px;
+    padding: 8px 14px calc(8px + var(--safe-b));
+    background: var(--bg);
   }
   .navbtn {
     appearance: none; border: 0;
-    border-radius: 16px;
-    min-height: 52px;
+    border-radius: 14px;
+    min-height: 50px;
     font-size: 17px; font-weight: 700;
     color: #0B0B0F; background: #F4F4F5;
   }
   .navbtn:active { transform: scale(0.98); }
   .navbtn:disabled { opacity: 0.35; }
-  .hint {
-    padding: 0 16px 8px; font-size: 11px; color: var(--muted); line-height: 1.35;
-  }
+
   .setup {
     position: fixed; inset: 0; z-index: 30;
     background: rgba(0,0,0,0.72);
@@ -146,36 +138,51 @@
   .setup.open { display: flex; }
   .sheet {
     width: min(440px, 100%);
+    max-height: calc(100dvh - 32px - var(--safe-t) - var(--safe-b));
+    overflow: auto;
     background: #15151B; border: 1px solid var(--line);
     border-radius: 18px; padding: 16px;
   }
   .sheet h2 { margin: 0 0 8px; font-size: 18px; }
   .sheet p { margin: 0 0 10px; color: var(--muted); font-size: 13px; line-height: 1.4; }
   .sheet code { color: var(--accent); font-size: 12px; word-break: break-all; }
+  .status-line { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text); margin-bottom: 10px; }
+  .room-row { display: flex; gap: 8px; margin: 4px 0 12px; }
+  .room-input {
+    flex: 1 1 auto; min-width: 0;
+    background: var(--panel); border: 1px solid var(--line);
+    color: var(--text); border-radius: 10px;
+    padding: 10px; font-size: 16px;
+  }
+  .btn-sm {
+    border: 1px solid var(--line); background: var(--panel);
+    color: var(--text); border-radius: 10px;
+    padding: 10px 14px; font-size: 15px; font-weight: 600;
+  }
+
   @media (orientation: landscape) {
-    .script { font-size: clamp(16px, 3.2vw, 20px); line-height: 1.4; }
-    .navbtn { min-height: 44px; }
-    .next-preview { -webkit-line-clamp: 1; }
+    .top { padding: 4px 18px 4px; }
+    .timer { font-size: 19px; }
+    .sync-btn { width: 30px; height: 30px; }
+    .script-wrap { padding: 10px 22px 12px; }
+    .script { font-size: clamp(19px, 3.1vw, 24px); line-height: 1.4; }
+    .next-strip { padding: 4px 18px; font-size: 12px; }
+    .controls { padding: 6px 18px calc(6px + var(--safe-b)); }
+    .navbtn { min-height: 42px; font-size: 16px; }
   }
 </style>
 </head>
 <body>
   <header class="top">
-    <div class="row">
-      <div class="slide-meta">
-        <div class="slide-num" id="slideNum">01 / 08</div>
-        <div class="slide-title" id="slideTitle">Cover</div>
-      </div>
-      <div class="timer-wrap">
-        <div class="timer" id="timer">0:00</div>
-        <div class="timer-sub">of 8:00 · tap to pause</div>
-      </div>
+    <div class="slide-meta">
+      <span class="slide-num" id="slideNum">01 / 08</span>
+      <span class="slide-title" id="slideTitle">Cover</span>
     </div>
-    <div class="sync-row">
-      <span class="pill"><span class="dot" id="syncDot"></span><span id="syncLabel">Connecting…</span></span>
-      <input class="room-input" id="roomInput" spellcheck="false" autocomplete="off" aria-label="Room code" />
-      <button class="btn-sm" id="btnRoom" type="button">Join</button>
-      <button class="btn-sm" id="btnHelp" type="button">How</button>
+    <div class="top-right">
+      <button class="timer" id="timer" type="button" aria-label="Timer, tap to pause">0:00<span class="of">/ 8:00</span></button>
+      <button class="sync-btn" id="syncBtn" type="button" aria-label="Sync status and pairing" title="Sync and pairing">
+        <span class="dot" id="syncDot"></span>
+      </button>
     </div>
   </header>
 
@@ -183,33 +190,37 @@
     <div class="script" id="script"></div>
   </main>
 
-  <section class="next-box" aria-label="Next slide preview">
-    <div class="next-label">Next</div>
-    <div class="next-title" id="nextTitle">Background</div>
-    <div class="next-preview" id="nextPreview"></div>
-  </section>
-
-  <p class="hint" id="wakeHint">Wake Lock: checking…</p>
+  <div class="next-strip" id="nextStrip" aria-label="Next slide preview">
+    <span class="next-label">Next</span>
+    <span class="next-title" id="nextTitle">Background</span>
+    <span class="next-preview" id="nextPreview"></span>
+  </div>
 
   <div class="controls">
     <button class="navbtn" id="btnPrev" type="button">← Prev</button>
     <button class="navbtn" id="btnNext" type="button">Next →</button>
   </div>
 
-  <div class="setup" id="setup">
+  <div class="setup" id="setup" role="dialog" aria-modal="true" aria-label="Sync and pairing">
     <div class="sheet">
-      <h2>Pair with the deck</h2>
+      <h2>Sync and pairing</h2>
+      <div class="status-line"><span class="dot" id="sheetDot"></span><span id="syncLabel">Connecting…</span></div>
+      <div class="room-row">
+        <input class="room-input" id="roomInput" spellcheck="false" autocomplete="off" aria-label="Room code" />
+        <button class="btn-sm" id="btnRoom" type="button">Join</button>
+      </div>
       <p>1. On the presentation computer open:<br><code id="castUrl"></code></p>
       <p>Or open the normal deck and press <strong>C</strong> once. A short toast shows the room; the shared slides stay clean.</p>
       <p>2. Keep this iPhone page open. When you advance on the computer, this script follows.</p>
       <p>3. If sync drops, use Prev / Next here. Default room: <code id="roomCodeHelp"></code></p>
-      <p style="margin-bottom:14px">Wake Lock keeps the screen on when Safari supports it; iOS may still dim if the page is backgrounded.</p>
-      <button class="navbtn" id="btnCloseHelp" type="button" style="width:100%">Got it</button>
+      <p id="wakeNote" style="margin-bottom:14px"></p>
+      <button class="navbtn" id="btnCloseHelp" type="button" style="width:100%">Done</button>
     </div>
   </div>
 
 <script>
-const DATA = {"roomDefault":"northumbria-ktp-jz","totalSec":480,"slides":[{"n":1,"title":"Cover","targetSec":20,"nextTitle":"Background","lines":["Good afternoon — thank you for having me. I'm Zihang Zeng.","I'll give a short bit of background, then spend most of the eight minutes on my British Cycling wind-tunnel project, and finish on how that work lines up with this KTP with CrowdHouse Energy and Northumbria."]},{"n":2,"title":"Background","targetSec":40,"nextTitle":"Design & manufacture","lines":["I did a First Class BEng at Manchester. My dissertation scored 80%, and it was with British Cycling — that's the project I'll lean on today, because I designed the models, ran the tunnel tests, and compared them with CFD myself.","Then I went to Imperial for an MSc in computational aeronautics, Merit. There I worked with Anaglyph on a camera AR tool for carbon layup, and I also did Formula Student and IMechE team work.","What I keep coming back to is designing something you can build, testing it, and being clear about where the simulation matches the measurement."]},{"n":3,"title":"Design & manufacture","targetSec":100,"nextTitle":"Wind-tunnel campaign","lines":["For British Cycling I built two 400 millimetre seat-tube models — a baseline and a double-slot passive-blowing version — so we could measure surface pressure in the Manchester tunnel.","I printed them in PLA on FDM, and I kept the key dimensions within about ±0.1 millimetres of the CFD geometry. Each model has 24 pressure taps, fed through roughly 2 millimetre channels that snake around the slots.","The early prints blocked those channels. I kept changing the CAD and the print settings until they ran clear, then flushed every channel with water, then air, before we put anything in the tunnel. Acrylic end plates went on to cut tip effects.","You can drag the slider here to compare baseline and double-slot. The internal-channels tab shows the channel CAD next to the printed parts.","One credit I want to keep clear: the original CFD geometry guidance came from a previous student, Cui, in 2024. My job was the experimental hardware — design, print, instrument, and get it into the tunnel."]},{"n":4,"title":"Wind-tunnel campaign","targetSec":30,"nextTitle":"Validate","lines":["These photos are from the Manchester tunnel.","If you open the tubing shot, you can see the pressure tubes leaving from the base of the model. They take the internal channels out to the scanner, so nothing sat on the outside surface to disturb the flow.","I designed and ran this campaign myself — 5 to 20 metres per second, 0 to 25 degrees angle of attack, with daily calibration."]},{"n":5,"title":"Validate","targetSec":120,"nextTitle":"Anaglyph","lines":["Here's what the tunnel showed.","Passive blowing cut drag by about 32% at 10 degrees versus baseline, and about 47% at 15 degrees. At low angles — 0 to 5 degrees — drag went the other way: roughly 26 to 29% higher than baseline. The benefit depends on the angle the bike sees on the road.","On the CFD side, Cui's 2024 baseline Cd lined up with experiment at R² 0.915. After I graduated I rebuilt the same cases in ANSYS Fluent so I could sit the dissertation plots next to a fresh run. At 15 degrees, the upper-surface pressure is where steady RANS and the experiment disagree most. The old plots use tap position in millimetres; the new ones use x over c — that's why they're side by side rather than overlaid.","I designed and built the hardware, ran the campaign, correlated it, and then went back and rebuilt the CFD so I could see that disagreement for myself."]},{"n":6,"title":"Anaglyph","targetSec":65,"nextTitle":"KTP fit","lines":["Anaglyph is where I worked most directly with a company.","Hand layup on dark carbon moulds is easy to get wrong, and laser projectors are expensive. I met regularly with Anaglyph's engineers and my Imperial supervisors, and we agreed what would actually fit their workshop PCs and their existing PlyMatch codebase: a camera-only AR overlay of the CAD ply outlines on the mould.","I wasn't a computer-vision engineer when I started. For this role I taught myself camera calibration, AprilTag pose, and OpenCV. I started with a Python prototype to prove the idea, then ported it to C++17 so it could run live — about 23 frames per second, around 17 milliseconds — on an ordinary PC, which is what they needed on the shop floor.","I handed work into their MFC architecture regularly, so we weren't throwing a student project over the wall. When we disagreed on GPU memory — I wanted to downscale the image; they needed a live-video overlay — we combined both.","For validation I lined up an independent CMM check. One comparison, on one mould: 1.98 millimetres mean discrepancy across the marker corners. The prototype is delivered; Anaglyph is integrating it into PlyMatch now.","Very briefly on the other cards: Formula Student front wing only, about 20% higher L/D as a STAR-CCM+ prediction; IMechE UAS, zero release failures across twenty-plus tests; pipe-climbing robot, fourth in the UK."]},{"n":7,"title":"KTP fit","targetSec":80,"nextTitle":"Close","lines":["This KTP Associate role is twenty-four months between Northumbria and CrowdHouse Energy on solar PV mounts — rooftop, ground-mount, carport.","In the first weeks I'd want to agree commercial targets early: wind and structural performance against material cost and install speed, so we're not optimising the wrong thing.","I've already run a full wind-tunnel campaign myself, and I delivered the Anaglyph prototype across six milestones. When the university side and the company disagreed on GPU memory at Anaglyph, we combined both approaches — the same kind of bridging this role asks for between Northumbria and CrowdHouse.","I'd keep methods, uncertainty and limits clear for CrowdHouse, clients, Northumbria and the KTP LMC.","Still to learn on my side: solar-PV mounting design, structural analysis software, and testing to standards. I'd build those with Northumbria's supervision and the KTP development budget."]},{"n":8,"title":"Close","targetSec":20,"nextTitle":"—","lines":["I like designing hardware that can actually be built, using simulation to decide what's worth building, and then checking it against measurement.","I'd be glad to do that on CrowdHouse Energy's solar mounting systems.","Thank you — I'm happy to take your questions."]}]};
+const DATA = {"roomDefault":"northumbria-ktp-jz","totalSec":480,"slides":[{"n":1,"title":"Cover","targetSec":22,"nextTitle":"Background","lines":["Good morning, and thank you for having me. I'm Zihang Zeng.","I'll give a short bit of background, then spend most of the eight minutes on my British Cycling wind-tunnel project, and finish on how that work lines up with this KTP with CrowdHouse Energy and Northumbria."]},{"n":2,"title":"Background","targetSec":35,"nextTitle":"Design & manufacture","lines":["I did a First Class BEng at Manchester. My dissertation scored 80%, and it was with British Cycling. That's the project I'll lean on today, because I designed the models, ran the tunnel tests, and compared them with CFD myself.","Then I went to Imperial for an MSc in computational aeronautics, Merit. There I worked with Anaglyph on a camera AR tool for carbon layup, and I also did Formula Student and IMechE team work."]},{"n":3,"title":"Design & manufacture","targetSec":78,"nextTitle":"Wind-tunnel campaign","lines":["For British Cycling I built two 400 millimetre seat-tube models, a baseline and a double-slot passive-blowing version, so we could measure surface pressure in the Manchester tunnel.","I printed them in PLA on FDM, and I kept the key dimensions within about plus or minus 0.1 millimetres of the CFD geometry. Each model has 24 pressure taps, fed through roughly 2 millimetre channels that snake around the slots.","The early prints blocked those channels. I kept changing the CAD and the print settings until they ran clear, then flushed every channel with water, then air, before we put anything in the tunnel. Acrylic end plates went on to cut tip effects.","On the left is the baseline, and on the right the double-slot version. The channel CAD is shown next to the printed parts.","One credit I want to keep clear: the original CFD geometry guidance came from a previous student, Cui, in 2024. My job was the experimental hardware: design, print, instrument, and get it into the tunnel."]},{"n":4,"title":"Wind-tunnel campaign","targetSec":30,"nextTitle":"Validate","lines":["These are the models in the Manchester tunnel.","In this shot, you can see the pressure tubes leaving from the base of the model. They take the internal channels out to the scanner, so nothing sat on the outside surface to disturb the flow.","I designed and ran this campaign: 5 to 20 metres per second, 0 to 25 degrees angle of attack, with daily calibration."]},{"n":5,"title":"Validate","targetSec":78,"nextTitle":"Anaglyph","lines":["Here's what the tunnel showed.","Passive blowing cut drag by about 32% at 10 degrees versus baseline, and about 47% at 15 degrees. At low angles, 0 to 5 degrees, drag went the other way: roughly 26 to 29% higher than baseline. The benefit depends on the angle the bike sees on the road.","On the CFD side, Cui's 2024 baseline Cd lined up with experiment at R squared 0.915. After I graduated I rebuilt the same cases in ANSYS Fluent, so I could sit the dissertation plots next to a fresh run. At 15 degrees, the upper-surface pressure is where steady RANS and the experiment disagree most. The old plots use tap position in millimetres; the new ones use x over c, so they're side by side rather than overlaid.","I designed and built the hardware, ran the campaign, and correlated it with the CFD. After graduating I rebuilt those cases in Fluent, and the disagreement on the upper surface was there in the rebuilt plots as well."]},{"n":6,"title":"Anaglyph","targetSec":132,"nextTitle":"KTP fit","lines":["Anaglyph is where I worked most directly with a company.","Hand layup on dark carbon moulds is easy to get wrong, and laser projectors are expensive. I met regularly with Anaglyph's engineers and my Imperial supervisors, and we agreed what would actually fit their workshop PCs and their existing PlyMatch codebase: a camera-only AR overlay of the CAD ply outlines on the mould.","I wasn't a computer-vision engineer when I started. For that project I taught myself camera calibration, AprilTag pose, and OpenCV. I compared the tracking options against what the workshop needed: a dependable pose on dark, glossy carbon, running on an ordinary PC. Printed AprilTags were the best fit for that brief.","I started with a Python prototype to prove the idea, then ported it to C++17 so it could run live, about 23 frames per second and around 17 milliseconds, on an ordinary PC.","Across six milestones from May to August, I handed work into their MFC architecture regularly, and we defined the handoffs so the prototype could be restructured into their MFC and PlyMatch architecture. When we disagreed on GPU memory, I wanted to downscale the image and they needed a live-video overlay, so we combined both.","To check it against an independent reference, I used a CMM touch-probe comparison on a production mould at the company, and a paper-target test bench for the overlay. One comparison, on one mould: 1.98 millimetres mean discrepancy across the marker corners. The prototype is delivered; Anaglyph is integrating it into PlyMatch now.","Quickly on the other projects: Formula Student front wing only, about 20% higher L/D as a STAR-CCM+ prediction; IMechE UAS, zero release failures across twenty-plus tests; pipe-climbing robot, fourth in the UK."]},{"n":7,"title":"KTP fit","targetSec":61,"nextTitle":"Close","lines":["This KTP Associate role is twenty-four months between Northumbria and CrowdHouse Energy on solar PV mounts: rooftop, ground-mount, carport.","In the first weeks I'd want to agree commercial targets early: wind and structural performance against material cost and install speed, so we're not optimising the wrong thing.","I've already run a full wind-tunnel campaign, and I delivered the Anaglyph prototype across six milestones. That meant carrying work between the university side and the company, which is the bridging this role asks for between Northumbria and CrowdHouse.","I'd write up methods, uncertainty and limits so CrowdHouse and Northumbria can both see what the numbers rest on.","Still to learn on my side: solar-PV mounting design, structural analysis software, and testing to standards. I'd build those with Northumbria's supervision and the KTP development budget."]},{"n":8,"title":"Close","targetSec":20,"nextTitle":"—","lines":["What I enjoy is taking a design from CAD to something you can measure, and then being straight about what the measurement says.","I'd be glad to do that on CrowdHouse Energy's solar mounting systems.","Thank you, and I'm happy to take your questions."]}]};
+
 const DEFAULT_ROOM = DATA.roomDefault || "northumbria-ktp-jz";
 const TOTAL = DATA.totalSec || 480;
 const slides = DATA.slides;
@@ -234,15 +245,45 @@ const btnPrev = $("btnPrev");
 const btnNext = $("btnNext");
 const timerEl = $("timer");
 const syncDot = $("syncDot");
+const sheetDot = $("sheetDot");
 const syncLabel = $("syncLabel");
 const roomInput = $("roomInput");
-const wakeHint = $("wakeHint");
 
 function pad(n){ return String(n).padStart(2,"0"); }
 function fmt(sec){
   sec = Math.max(0, Math.floor(sec));
   return Math.floor(sec/60) + ":" + pad(sec%60);
 }
+
+// Hide a line that would be sliced by the bottom of the reading area, so no word is cut.
+function clipPartialLine(){
+  scriptWrap.style.clipPath = "none";
+  const wrapRect = scriptWrap.getBoundingClientRect();
+  const cs = getComputedStyle(scriptWrap);
+  const limit = wrapRect.bottom;
+  const range = document.createRange();
+  range.selectNodeContents(scriptEl);
+  const rects = Array.from(range.getClientRects()).filter(r => r.width > 0 && r.height > 0 && r.height < 48);
+  let cutTop = null;
+  for (const r of rects) {
+    if (r.top < limit - 1 && r.bottom > limit + 1) {
+      cutTop = cutTop === null ? r.top : Math.min(cutTop, r.top);
+    }
+  }
+  if (cutTop !== null) {
+    const inset = Math.max(0, wrapRect.bottom - cutTop + 1);
+    scriptWrap.style.clipPath = "inset(0 0 " + inset.toFixed(1) + "px 0)";
+  }
+}
+let clipQueued = false;
+function queueClip(){
+  if (clipQueued) return;
+  clipQueued = true;
+  requestAnimationFrame(function(){ clipQueued = false; clipPartialLine(); });
+}
+scriptWrap.addEventListener("scroll", queueClip, { passive: true });
+window.addEventListener("resize", queueClip);
+window.addEventListener("orientationchange", function(){ setTimeout(queueClip, 250); });
 
 function render(n, fromSync){
   current = Math.max(1, Math.min(slides.length, n));
@@ -258,6 +299,7 @@ function render(n, fromSync){
   btnNext.disabled = current === slides.length;
   try { history.replaceState(null, "", "#" + current); } catch(e){}
   if (!fromSync) manualOverrideUntil = Date.now() + 1500;
+  requestAnimationFrame(clipPartialLine);
 }
 
 function escapeHtml(t){
@@ -265,8 +307,11 @@ function escapeHtml(t){
 }
 
 function setSync(state, label){
-  syncDot.className = "dot" + (state === "on" ? " on" : state === "err" ? " err" : "");
+  const cls = "dot" + (state === "on" ? " on" : state === "err" ? " err" : "");
+  syncDot.className = cls;
+  sheetDot.className = cls;
   syncLabel.textContent = label;
+  $("syncBtn").setAttribute("aria-label", "Sync: " + label + ". Tap for pairing.");
 }
 
 function topicUrl(r){
@@ -278,6 +323,7 @@ function connect(){
   room = (roomInput.value || DEFAULT_ROOM).trim().toLowerCase().replace(/[^a-z0-9_-]/g, "").slice(0, 64) || DEFAULT_ROOM;
   roomInput.value = room;
   try { localStorage.setItem("ktp_prompt_room", room); } catch(e){}
+  $("roomCodeHelp").textContent = room;
   setSync("", "Connecting…");
   try {
     es = new EventSource(topicUrl(room) + "/sse");
@@ -308,41 +354,58 @@ function connect(){
 
 function tick(){
   if (timerOn) elapsed += 1;
-  timerEl.textContent = fmt(elapsed);
-  timerEl.className = "timer" + (elapsed > TOTAL ? " over" : elapsed > TOTAL - 60 ? " warn" : "");
+  timerEl.firstChild.nodeValue = fmt(elapsed);
+  timerEl.className = "timer" + (elapsed > TOTAL ? " over" : elapsed > TOTAL - 60 ? " warn" : "") + (timerOn ? "" : " paused");
 }
 
 async function requestWake(){
+  const note = $("wakeNote");
   if (!("wakeLock" in navigator)) {
-    wakeHint.textContent = "Wake Lock not supported here — keep iPhone plugged in / Auto-Lock off if needed.";
+    note.textContent = "This browser cannot keep the screen awake automatically. Set Auto-Lock to Never while presenting.";
     return;
   }
   try {
     wakeLock = await navigator.wakeLock.request("screen");
-    wakeHint.textContent = "Wake Lock on — screen should stay awake while this tab is visible.";
-    wakeLock.addEventListener("release", function(){
-      wakeHint.textContent = "Wake Lock released — tap the timer area to re-request.";
-    });
+    note.textContent = "Screen wake lock is on while this page is visible.";
+    wakeLock.addEventListener("release", function(){ wakeLock = null; });
   } catch (e) {
-    wakeHint.textContent = "Wake Lock blocked by Safari — use Low Power Mode off / keep tab visible.";
+    note.textContent = "Safari did not allow the screen wake lock. Set Auto-Lock to Never while presenting, and keep this tab open.";
   }
 }
 
 btnPrev.addEventListener("click", function(){ if (current > 1) render(current - 1, false); });
 btnNext.addEventListener("click", function(){ if (current < slides.length) render(current + 1, false); });
 $("btnRoom").addEventListener("click", connect);
-$("btnHelp").addEventListener("click", function(){ $("setup").classList.add("open"); });
+$("syncBtn").addEventListener("click", function(){ $("setup").classList.add("open"); });
 $("btnCloseHelp").addEventListener("click", function(){ $("setup").classList.remove("open"); });
 $("setup").addEventListener("click", function(e){ if (e.target === $("setup")) $("setup").classList.remove("open"); });
 timerEl.addEventListener("click", async function(){
   timerOn = !timerOn;
+  timerEl.classList.toggle("paused", !timerOn);
   if (!wakeLock) await requestWake();
 });
 document.addEventListener("visibilitychange", async function(){
   if (document.visibilityState === "visible") await requestWake();
 });
 
-// boot
+// Swipe left/right on the script as an extra fallback
+(function swipe(){
+  let x0 = null, y0 = null;
+  scriptWrap.addEventListener("touchstart", function(e){
+    if (e.touches.length !== 1) return;
+    x0 = e.touches[0].clientX; y0 = e.touches[0].clientY;
+  }, { passive: true });
+  scriptWrap.addEventListener("touchend", function(e){
+    if (x0 === null) return;
+    const t = e.changedTouches[0];
+    const dx = t.clientX - x0, dy = t.clientY - y0;
+    x0 = null;
+    if (Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+    if (dx < 0 && current < slides.length) render(current + 1, false);
+    if (dx > 0 && current > 1) render(current - 1, false);
+  }, { passive: true });
+})();
+
 (function init(){
   let saved = "";
   try { saved = localStorage.getItem("ktp_prompt_room") || ""; } catch(e){}
@@ -357,10 +420,7 @@ document.addEventListener("visibilitychange", async function(){
   connect();
   setInterval(tick, 1000);
   requestWake();
-  if (!localStorage.getItem("ktp_prompt_helped")) {
-    $("setup").classList.add("open");
-    try { localStorage.setItem("ktp_prompt_helped", "1"); } catch(e){}
-  }
+  // Help sheet is NOT opened automatically, so it never covers the script.
 })();
 </script>
 </body>
